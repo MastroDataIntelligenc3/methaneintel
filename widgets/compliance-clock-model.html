@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compliance Clock Model</title>
+<style>
+  :root{
+    --bg:#f1f5f9; --surface:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --navy:#0f2744; --teal:#0f766e; --teal-lt:#ccfbf1; --cyan:#0891b2;
+    --green:#15803d; --green-lt:#dcfce7; --amber:#b45309; --amber-lt:#fef3c7;
+    --rose:#9f1239; --rose-lt:#ffe4e6; --slate-lt:#f8fafc; --sky-lt:#e0f2fe;
+    --agency:#1d4ed8; --operator:#0f766e; --system:#6d28d9;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#020617; --surface:#0f172a; --ink:#e2e8f0; --muted:#94a3b8; --line:#1e293b;
+      --navy:#0b1b31; --teal:#2dd4bf; --teal-lt:#042f2e; --cyan:#22d3ee;
+      --green:#4ade80; --green-lt:#052e1a; --amber:#fbbf24; --amber-lt:#3d2a06;
+      --rose:#fb7185; --rose-lt:#3f0d1c; --slate-lt:#0b1220; --sky-lt:#082133;
+      --agency:#60a5fa; --operator:#2dd4bf; --system:#a78bfa;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#020617; --surface:#0f172a; --ink:#e2e8f0; --muted:#94a3b8; --line:#1e293b;
+    --navy:#0b1b31; --teal:#2dd4bf; --teal-lt:#042f2e; --cyan:#22d3ee;
+    --green:#4ade80; --green-lt:#052e1a; --amber:#fbbf24; --amber-lt:#3d2a06;
+    --rose:#fb7185; --rose-lt:#3f0d1c; --slate-lt:#0b1220; --sky-lt:#082133;
+    --agency:#60a5fa; --operator:#2dd4bf; --system:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 72px}
+  header.top{background:var(--navy);color:#fff;padding:26px 0 22px;margin-bottom:22px}
+  header.top .wrap{padding-bottom:0}
+  .brand{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5eead4;font-weight:700}
+  h1{margin:8px 0 4px;font-size:30px;line-height:1.15;font-weight:750;letter-spacing:-.02em}
+  .sub{color:#cbd5e1;font-size:14px;max-width:72ch;margin:0}
+  h2{font-size:19px;margin:34px 0 4px;font-weight:700;letter-spacing:-.01em}
+  h2 .n{color:var(--teal);font-variant-numeric:tabular-nums;margin-right:8px}
+  .lede{color:var(--muted);font-size:13.5px;margin:0 0 14px;max-width:80ch}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+  .grid{display:grid;gap:14px}
+  @media(min-width:860px){
+    .g-2{grid-template-columns:1fr 1fr}
+    .g-32{grid-template-columns:1.6fr 1fr}
+    .g-23{grid-template-columns:1fr 1.7fr}
+  }
+  label.fl{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;
+    color:var(--muted);font-weight:700;margin-bottom:5px}
+  select,input[type=date]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;
+    background:var(--surface);color:var(--ink);font-size:13.5px;font-family:inherit}
+  .field{margin-bottom:13px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);
+    color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit}
+  .chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:650}
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]) .chip[aria-pressed=true]{color:#042f2e}
+  }
+  :root[data-theme="dark"] .chip[aria-pressed=true]{color:#042f2e}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--navy);color:#fff;text-align:left;padding:8px 10px;font-size:11px;
+    text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+  td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  tbody tr:nth-child(even){background:var(--slate-lt)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+  .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+  .p-green{background:var(--green-lt);color:var(--green)}
+  .p-amber{background:var(--amber-lt);color:var(--amber)}
+  .p-rose{background:var(--rose-lt);color:var(--rose)}
+  .p-teal{background:var(--teal-lt);color:var(--teal)}
+  .p-sky{background:var(--sky-lt);color:var(--agency)}
+  .note{border-left:4px solid var(--cyan);background:var(--sky-lt);padding:11px 13px;border-radius:0 7px 7px 0;
+    font-size:13px;margin:14px 0}
+  .note.warn{border-color:var(--amber);background:var(--amber-lt)}
+  .note.stop{border-color:var(--rose);background:var(--rose-lt)}
+  .note b{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+  .big{font-size:40px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.05;letter-spacing:-.02em}
+  .kpi-l{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700}
+  .bar{height:9px;background:var(--line);border-radius:999px;overflow:hidden;margin-top:7px}
+  .bar>i{display:block;height:100%;border-radius:999px}
+  .seg{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .seg:last-child{border-bottom:0}
+  .dot{width:24px;height:24px;border-radius:50%;flex:0 0 24px;display:grid;place-items:center;
+    font-size:11px;font-weight:800;color:#fff}
+  .seg-t{font-weight:650;font-size:13.5px}
+  .seg-m{font-size:11.5px;color:var(--muted)}
+  .owner{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;
+    padding:2px 7px;border-radius:4px;white-space:nowrap}
+  .o-agency{background:var(--sky-lt);color:var(--agency)}
+  .o-operator{background:var(--teal-lt);color:var(--teal)}
+  .o-system{background:#ede9fe;color:var(--system)}
+  :root[data-theme="dark"] .o-system{background:#2e1065}
+  .calc{background:var(--slate-lt);border:1px solid var(--line);border-radius:8px;padding:12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.75;
+    overflow-x:auto;white-space:pre}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:10px}
+  /* reminder ladder */
+  .rung{display:grid;grid-template-columns:30px 1fr auto;gap:11px;align-items:start;
+    padding:11px 0;border-bottom:1px solid var(--line)}
+  .rung:last-child{border-bottom:0}
+  .rnum{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+    font-size:11.5px;font-weight:700;color:#fff;background:var(--muted)}
+  .rtitle{font-weight:650;font-size:13px}
+  .rwho{font-size:11px;color:var(--muted);margin-top:2px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .rwhy{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .rstate{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;
+    padding:3px 9px;border-radius:999px;white-space:nowrap;border:1px solid}
+  .s-overdue{background:var(--rose-lt);color:var(--rose);border-color:var(--rose)}
+  .s-due{background:var(--amber-lt);color:var(--amber);border-color:var(--amber)}
+  .s-pending{background:var(--slate-lt);color:var(--muted);border-color:var(--line)}
+  .s-sent{background:var(--sky-lt);color:var(--agency);border-color:var(--agency)}
+  .s-stood_down{background:var(--green-lt);color:var(--green);border-color:var(--green)}
+  .s-lapsed{background:var(--slate-lt);color:var(--muted);border-color:var(--line)}
+  /* institution status bars */
+  .inst{padding:14px 0;border-bottom:1px solid var(--line)}
+  .inst:last-child{border-bottom:0}
+  .inst-hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+  .inst-name{font-weight:700;font-size:14px}
+  .inst-sub{font-size:11.5px;color:var(--muted)}
+  .sbar{display:flex;height:16px;border-radius:5px;overflow:hidden;margin-top:9px;background:var(--line)}
+  .sbar>i{display:block;height:100%}
+  .sbar>i+i{border-left:1px solid var(--surface)}
+  .skeys{display:flex;gap:13px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:var(--muted)}
+  .skeys b{font-variant-numeric:tabular-nums;color:var(--ink)}
+  .sflag{margin-top:8px;font-size:11.5px;padding:7px 10px;border-radius:6px}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .sw{width:11px;height:11px;border-radius:3px;display:inline-block}
+  .foot{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+  .toggle{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer}
+  .hl{background:var(--amber-lt);padding:1px 5px;border-radius:4px;font-weight:650;color:var(--amber)}
+  .svgwrap{width:100%;overflow-x:auto}
+  svg{display:block;max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand">Big Data Rhino &middot; MethaneIntel</div>
+  <h1>The Compliance Clock</h1>
+  <p class="sub">The clock is the product. A plume is an observation, an obligation is a countdown with a named owner and a statutory deadline. This model shows how that countdown is initiated, who holds it at each moment, how it is calculated, and how it resolves.</p>
+  <p class="sub" style="margin-top:12px;font-size:12.5px;color:#94a3b8">Owner <strong style="color:#5eead4;font-weight:650">Gbemisola Adewuya</strong> &middot; stage limits, anchors and the receipt rule are regulatory interpretations and change on the owner's approval</p>
+</div></header>
+
+<div class="wrap">
+
+<!-- 1 -->
+<h2><span class="n">1</span>Clock simulator</h2>
+<p class="lede">Change any input. Every downstream value recalculates live, using the same arithmetic specified for the production engine.</p>
+
+<div class="grid g-23">
+  <div class="card">
+    <div class="field">
+      <label class="fl" for="inst">Governing institution</label>
+      <select id="inst"></select>
+    </div>
+    <div class="field">
+      <label class="fl" for="sector">Sector</label>
+      <select id="sector"></select>
+    </div>
+    <div class="field">
+      <label class="fl" for="recv">Data received by agency</label>
+      <input type="date" id="recv" value="2026-10-01">
+    </div>
+    <div class="field">
+      <label class="fl">Operator posture</label>
+      <div class="chips" id="posture"></div>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label class="fl">Clock events</label>
+      <label class="toggle"><input type="checkbox" id="dispute"> Operator files attribution dispute (holds the clock)</label>
+      <label class="toggle" style="margin-top:6px"><input type="checkbox" id="holidays" checked> Apply state holiday calendar</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="grid g-2" style="gap:16px">
+      <div>
+        <div class="kpi-l">Total elapsed, receipt to resolution</div>
+        <div class="big" id="kTotal">—</div>
+        <div class="seg-m" id="kTotalSub"></div>
+      </div>
+      <div>
+        <div class="kpi-l">Final resolution date</div>
+        <div class="big" style="font-size:28px" id="kDate">—</div>
+        <div class="seg-m" id="kDateSub"></div>
+      </div>
+    </div>
+    <div class="bar" id="ownBar" style="height:14px;margin-top:16px;display:flex"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--agency)"></i>Agency held</span>
+      <span><i class="sw" style="background:var(--operator)"></i>Operator held</span>
+      <span><i class="sw" style="background:var(--system)"></i>Clock held, dispute</span>
+    </div>
+    <div class="grid g-2" style="margin-top:16px;gap:14px">
+      <div><div class="kpi-l">Agency share</div><div style="font-size:21px;font-weight:700" id="kAgency">—</div></div>
+      <div><div class="kpi-l">Operator share</div><div style="font-size:21px;font-weight:700" id="kOperator">—</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>Breakdown, initiation to resolved</h2>
+<p class="lede">Each segment carries its own anchor, basis, limit, and owner. The anchor is what the countdown starts from, and it is never the same field twice in a row.</p>
+<div class="card" id="segs"></div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>Calculation trace</h2>
+<p class="lede">Reproducible arithmetic. Every value below is derived, never stored as a status string.</p>
+<div class="calc" id="trace"></div>
+<div class="note warn"><b>The arithmetic that breaks products</b>
+Agency windows count <span class="hl">business days</span>. Operator windows count <span class="hl">calendar days</span>. Toggle the holiday calendar above and watch the resolution date move. A one day error here is a compliance failure the product caused, not one it detected.</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>End to end flow</h2>
+<p class="lede">Three parties, one countdown. The handoffs are where time is lost.</p>
+<div class="card svgwrap" id="flowCard"></div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>Ownership split</h2>
+<p class="lede">What each party controls, what starts their segment, and what the product does while they hold it.</p>
+<div class="card tbl-scroll">
+<table>
+  <thead><tr><th style="width:15%">Party</th><th style="width:19%">Holds the clock during</th><th style="width:19%">Their segment starts at</th><th style="width:23%">What they must do</th><th style="width:24%">What MethaneIntel does meanwhile</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><span class="owner o-agency">Institution</span><div class="seg-m" style="margin-top:4px">CARB, air district, or EPA</div></td>
+      <td>Notification window</td>
+      <td class="mono">verified_plume.received_at</td>
+      <td>Review the detection, confirm attribution, issue and deliver the notice</td>
+      <td>Prepares the notice, tracks delivery and acknowledgment, counts business days against the holiday calendar</td>
+    </tr>
+    <tr>
+      <td><span class="owner o-operator">Operator</span><div class="seg-m" style="margin-top:4px">Facility compliance manager</div></td>
+      <td>Inspection, findings, corrective action, re-monitor</td>
+      <td class="mono">obligation.acknowledged_at</td>
+      <td>Inspect at the plume coordinates, log findings, repair, re-monitor below threshold</td>
+      <td>Captures field records with method and technician certification, validates against the accepted method list, runs the countdown in calendar days</td>
+    </tr>
+    <tr>
+      <td><span class="owner o-system">Platform</span><div class="seg-m" style="margin-top:4px">MethaneIntel</div></td>
+      <td>No segment. Observes all of them</td>
+      <td class="mono">every transition</td>
+      <td>Nothing is owed by the platform under the rule</td>
+      <td>Computes state server side hourly, writes the hash chained custody entry, seals the packet at resolution</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<div class="note"><b>Where the commercial wedge sits</b>
+The operator does not control the first segment but inherits its consequences. By the time they are told, the plume has been aging for days. No detection vendor publishes that gap because it reflects on their own pipeline. MethaneIntel reports it as a default metric.</div>
+
+<!-- 6 -->
+<h2><span class="n">6</span>How the clock differs by institution</h2>
+<p class="lede">Same state machine, different rule rows. Institution and sector resolve to a rule version, and the rule version supplies the limits. Nothing is hardcoded.</p>
+<div class="card tbl-scroll" id="instTable"></div>
+<div class="note stop"><b>Version the registry by effective date</b>
+Federal timings moved repeatedly through 2025 and 2026. The waste emissions charge was deferred and the endangerment finding was repealed in February 2026. Any obligation must cite the rule as it stood on its own notice date, which means <span class="mono">rule_version</span> rows with <span class="mono">effective_from</span> and <span class="mono">effective_to</span>, never constants in code.</div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>Clock states</h2>
+<div class="card tbl-scroll">
+<table>
+  <thead><tr><th style="width:16%">State</th><th style="width:28%">Condition</th><th style="width:28%">Interface treatment</th><th style="width:28%">Escalation</th></tr></thead>
+  <tbody>
+    <tr><td><span class="pill p-teal">On track</span></td><td class="mono">days_remaining &gt; 3</td><td>Teal, sorted below</td><td>None</td></tr>
+    <tr><td><span class="pill p-amber">Approaching</span></td><td class="mono">days_remaining ≤ 3</td><td>Amber, surfaced in alerts</td><td>Elevated alert to the segment owner</td></tr>
+    <tr><td><span class="pill p-amber">Due</span></td><td class="mono">days_remaining ≤ 1</td><td>Orange, pinned to the top</td><td>Urgent alert, owner plus supervisor</td></tr>
+    <tr><td><span class="pill p-rose">Breach</span></td><td class="mono">now() &gt; stage_due_at AND NOT clock_held</td><td>Rose, first row, days past due counted</td><td>Critical alert, custody entry with the computation inputs</td></tr>
+    <tr><td><span class="pill p-sky">Held</span></td><td class="mono">clock_held = true</td><td>Neutral, countdown frozen and labelled</td><td>Dispute review queue</td></tr>
+    <tr><td><span class="pill p-green">Resolved</span></td><td class="mono">stage = CLOSED</td><td>Green, moved to history</td><td>Packet becomes sealable</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note"><b>Held is not paused indefinitely</b>
+A dispute holds the clock, and the held duration is added back to <span class="mono">stage_due_at</span> if the dispute resolves against the operator. A dispute can neither run out a clock nor unfairly consume one. Without that symmetry, the dispute path becomes a delay tactic.</div>
+
+<!-- 8 -->
+<h2><span class="n">8</span>Acknowledgment reminders</h2>
+<p class="lede">An operator who never acknowledges is not just unresponsive, they are moving their own deadline. Chasing is the control for that. The ladder below is live: it recomputes from the simulator above.</p>
+
+<div class="grid g-32">
+  <div class="card">
+    <div class="kpi-l">Chase ladder<span id="remScope" style="text-transform:none;letter-spacing:0;font-weight:400"></span></div>
+    <div id="remLadder" style="margin-top:4px"></div>
+  </div>
+  <div class="card">
+    <div class="kpi-l">Status</div>
+    <div class="big" style="font-size:26px" id="remState">—</div>
+    <div class="seg-m" id="remWhy"></div>
+    <div style="margin-top:14px">
+      <div class="kpi-l">Deemed receipt</div>
+      <div style="font-size:18px;font-weight:700" id="remDeemed">—</div>
+      <div class="seg-m">After this date the operator clock runs whether they answer or not, so a chase sent later changes nothing.</div>
+    </div>
+    <div id="remFallback"></div>
+  </div>
+</div>
+
+<div class="note stop"><b>A reminder is not a notice</b>
+The statutory notice was served once, at notification. These are operational chases and must never be worded or delivered so they could be mistaken for service. That is why the platform builds the queue and a named person sends it: an automated message that reads as official creates an argument about what was actually served, and when.</div>
+
+<div class="note warn"><b>The ladder is a control, not the fix</b>
+Set the operator posture above to <span class="hl">Late</span> or <span class="hl">Unstaffed site</span> and watch what happens. Every chase fires, none is answered, and the operator still acknowledges days later, which still moves every downstream deadline with it. Three sent reminders buy nothing on their own. The fix is capping receipt at notification plus the deemed-receipt period, and that is a regulatory position, not an engineering choice.</div>
+
+<!-- 9 -->
+<h2><span class="n">9</span>Institution status</h2>
+<p class="lede">One bar per governing institution. It reads both ways: how the agency is performing against its own notification window, and what is happening to the notices it has already issued. Sample portfolio data.</p>
+<div class="card" id="instPanel"></div>
+<div class="note"><b>Why the agency is measured too</b>
+Most compliance tools only track the operator. The first segment of each bar is the agency's own statutory window, because a notice issued late has already consumed part of the response time the operator is then judged on. An institution that cannot see its own notification lag cannot fix it.</div>
+
+<div class="foot">
+<strong style="color:var(--ink)">Owner: Gbemisola Adewuya, Big Data Rhino.</strong>
+MethaneIntel compliance clock model. Timings modelled on 17 CCR 95669.1 (in force) and the CARB Landfill Methane Regulation as amended November 2025, effective 1 January 2027. Confirm exact stage limits against the adopted rulemaking file before implementing deadline logic. Sample operator postures and latency figures are illustrative.
+The reference implementation of this model is the Python package <span class="mono">compliance_clock</span>, where the same rule set and arithmetic run against recorded event timestamps.
+</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- rule registry ---------- */
+  var RULES = {
+    carb_og: {
+      inst:"CARB", instFull:"California Air Resources Board",
+      citation:"17 CCR 95669.1", status:"In force since April 2024",
+      sectors:["oilgas","storage"], deemed:3,
+      stages:[
+        {key:"notify",  label:"Agency notifies operator of the detected plume", limit:7,  basis:"business", anchor:"received_at",   owner:"agency"},
+        {key:"inspect", label:"Operator inspects using OGI or EPA Method 21",   limit:5,  basis:"calendar", anchor:"acknowledged_at",owner:"operator"},
+        {key:"report",  label:"Findings reported to the agency",                limit:10, basis:"calendar", anchor:"acknowledged_at",owner:"operator"},
+        {key:"repair",  label:"Repair completed and documented",                limit:14, basis:"calendar", anchor:"acknowledged_at",owner:"operator"}
+      ],
+      cumulative:true
+    },
+    carb_lmr: {
+      inst:"CARB", instFull:"CARB Landfill Methane Regulation",
+      citation:"LMR as amended Nov 2025", status:"Effective 1 January 2027",
+      sectors:["landfill"], deemed:3,
+      stages:[
+        {key:"notify",   label:"Agency notifies operator of the remote plume",    limit:7,  basis:"business", anchor:"received_at",    owner:"agency"},
+        {key:"inspect",  label:"Targeted surface emission monitoring at coordinates", limit:5, basis:"calendar", anchor:"acknowledged_at", owner:"operator"},
+        {key:"report",   label:"Corrective action initiated after exceedance",    limit:3,  basis:"calendar", anchor:"prev_end",       owner:"operator"},
+        {key:"repair",   label:"Affected area re-monitored below threshold",      limit:10, basis:"calendar", anchor:"prev_end",       owner:"operator"}
+      ],
+      cumulative:false
+    },
+    district: {
+      inst:"Air district", instFull:"Delegated air district under MOU with CARB",
+      citation:"District rule under CARB MOU", status:"Varies by district",
+      sectors:["landfill","wastewater","dairy"], deemed:3,
+      stages:[
+        {key:"notify",  label:"District notifies operator, local review step added", limit:10, basis:"business", anchor:"received_at",    owner:"agency"},
+        {key:"inspect", label:"Targeted monitoring at coordinates",                  limit:5,  basis:"calendar", anchor:"acknowledged_at",owner:"operator"},
+        {key:"report",  label:"Corrective action initiated",                         limit:3,  basis:"calendar", anchor:"prev_end",       owner:"operator"},
+        {key:"repair",  label:"Re-monitor and submit to the district",               limit:14, basis:"calendar", anchor:"prev_end",       owner:"operator"}
+      ],
+      cumulative:false
+    },
+    epa: {
+      inst:"US EPA", instFull:"EPA super emitter program",
+      citation:"40 CFR 60 subpart OOOOb", status:"Timings subject to change",
+      sectors:["oilgas","storage","landfill"], deemed:5,
+      stages:[
+        {key:"notify",  label:"Program notifies the owner or operator",   limit:5,  basis:"business", anchor:"received_at",    owner:"agency"},
+        {key:"inspect", label:"Investigation of the notified location",   limit:5,  basis:"calendar", anchor:"acknowledged_at",owner:"operator"},
+        {key:"report",  label:"Report of the investigation submitted",    limit:15, basis:"calendar", anchor:"acknowledged_at",owner:"operator"},
+        {key:"repair",  label:"Corrective action documented",             limit:30, basis:"calendar", anchor:"acknowledged_at",owner:"operator"}
+      ],
+      cumulative:true
+    }
+  };
+
+  var SECTORS = [
+    {id:"landfill",  label:"MSW landfill"},
+    {id:"oilgas",    label:"Oil and gas"},
+    {id:"storage",   label:"Gas storage"},
+    {id:"wastewater",label:"Wastewater"},
+    {id:"dairy",     label:"Dairy and agriculture"}
+  ];
+
+  /* operator posture: how much of each window they actually consume */
+  var POSTURE = {
+    prompt:    {label:"Prompt",      ack:0, use:0.45, note:"Acknowledges same day, acts well inside each window"},
+    typical:   {label:"Typical",     ack:1, use:0.80, note:"Acknowledges next day, uses most of each window"},
+    late:      {label:"Late",        ack:3, use:1.15, note:"Slow to acknowledge, overruns the inspection window"},
+    unstaffed: {label:"Unstaffed site", ack:7, use:1.00, note:"Closed or inactive site, deemed receipt applies"}
+  };
+
+  /* California state holidays, 2026 and 2027, illustrative subset */
+  var HOLIDAYS = ["2026-11-11","2026-11-26","2026-11-27","2026-12-25",
+                  "2027-01-01","2027-01-18","2027-02-15","2027-03-31",
+                  "2027-05-31","2027-07-05","2027-09-06","2027-11-11",
+                  "2027-11-25","2027-11-26","2027-12-24"];
+
+  var state = { rule:"carb_lmr", sector:"landfill", recv:"2026-10-01",
+                posture:"typical", dispute:false, holidays:true };
+  var DISPUTE_HOLD = 6;
+
+  /* ---------- date helpers ---------- */
+  function parse(s){ var p=s.split("-"); return new Date(Date.UTC(+p[0],+p[1]-1,+p[2])); }
+  function iso(d){ return d.toISOString().slice(0,10); }
+  function addCal(d,n){ var x=new Date(d.getTime()); x.setUTCDate(x.getUTCDate()+n); return x; }
+  function isHoliday(d){ return state.holidays && HOLIDAYS.indexOf(iso(d))>-1; }
+  function addBiz(d,n){
+    var x=new Date(d.getTime()), left=n;
+    while(left>0){ x=addCal(x,1); var w=x.getUTCDay();
+      if(w!==0 && w!==6 && !isHoliday(x)) left--; }
+    return x;
+  }
+  function diffDays(a,b){ return Math.round((b-a)/86400000); }
+  function fmt(d){
+    return d.toLocaleDateString("en-US",{timeZone:"UTC",weekday:"short",month:"short",day:"numeric",year:"numeric"});
+  }
+  function short(d){ return d.toLocaleDateString("en-US",{timeZone:"UTC",month:"short",day:"numeric"}); }
+
+  /* ---------- the model ---------- */
+  function compute(){
+    var rule = RULES[state.rule], post = POSTURE[state.posture];
+    var received = parse(state.recv);
+    var out = { rule:rule, posture:post, received:received, segs:[], holdDays:0 };
+
+    // segment 0, agency notification window
+    var notifyDue = addBiz(received, rule.stages[0].limit);
+    var notifyBiz = rule.stages[0].limit;
+    // agency typically uses most of its window
+    var notifiedAt = addBiz(received, Math.max(1, Math.round(notifyBiz*0.8)));
+    var acknowledged = addCal(notifiedAt, post.ack);
+
+    out.segs.push({
+      n:1, stage:rule.stages[0], owner:"agency",
+      start:received, due:notifyDue, actual:notifiedAt,
+      anchorLabel:"verified_plume.received_at",
+      elapsed:diffDays(received, notifiedAt),
+      extra:"Acknowledged "+short(acknowledged)+" after "+post.ack+" calendar day"+(post.ack===1?"":"s")
+    });
+    out.notifiedAt = notifiedAt;
+    out.acknowledged = acknowledged;
+
+    var cursor = acknowledged;
+    var holdInserted = false;
+    var holdOffset = 0;
+
+    for(var i=1;i<rule.stages.length;i++){
+      var st = rule.stages[i];
+      var used = Math.max(1, Math.round(st.limit * post.use));
+      var anchor, due, actual;
+
+      if(state.dispute && st.key === "inspect" && !holdInserted){
+        holdInserted = true;
+        holdOffset = DISPUTE_HOLD;
+        out.holdDays = DISPUTE_HOLD;
+        out.segs.push({
+          n:"H", stage:{label:"Attribution dispute filed, clock held", key:"hold", basis:"held", limit:DISPUTE_HOLD},
+          owner:"system", start:cursor, due:addCal(cursor,DISPUTE_HOLD), actual:addCal(cursor,DISPUTE_HOLD),
+          anchorLabel:"obligation.clock_held = true",
+          elapsed:DISPUTE_HOLD,
+          extra:"Held duration restored to stage_due_at because the dispute resolved against the operator"
+        });
+        cursor = addCal(cursor, DISPUTE_HOLD);
+      }
+
+      if(rule.cumulative){
+        anchor = addCal(acknowledged, holdOffset);
+        due    = addCal(anchor, st.limit);
+        actual = addCal(anchor, used);
+      } else {
+        anchor = cursor;
+        due    = addCal(anchor, st.limit);
+        actual = addCal(anchor, used);
+      }
+      if(actual < cursor) actual = cursor;
+
+      out.segs.push({
+        n:(i+1), stage:st, owner:st.owner,
+        start:cursor, due:due, actual:actual,
+        anchorLabel: st.anchor==="prev_end" ? "end of previous segment" : "obligation.acknowledged_at",
+        elapsed: Math.max(0, diffDays(cursor, actual)),
+        extra: diffDays(actual, due) < 0
+          ? Math.abs(diffDays(actual,due))+" days past the statutory deadline"
+          : diffDays(actual,due)+" days inside the deadline"
+      });
+      cursor = actual;
+    }
+
+    out.resolved = cursor;
+    out.total = diffDays(received, cursor);
+    out.agencyDays = diffDays(received, acknowledged);
+    out.operatorDays = out.total - out.agencyDays - out.holdDays;
+    out.breaches = out.segs.filter(function(s){ return s.owner!=="system" && s.actual > s.due; }).length;
+    return out;
+  }
+
+  /* ---------- render ---------- */
+  var OWNER_COLOR = { agency:"var(--agency)", operator:"var(--operator)", system:"var(--system)" };
+  var OWNER_LABEL = { agency:"Institution", operator:"Operator", system:"Held" };
+
+  function render(){
+    var m = compute();
+
+    document.getElementById("kTotal").textContent = m.total + " days";
+    document.getElementById("kTotalSub").textContent =
+      m.breaches ? (m.breaches + " segment" + (m.breaches===1?"":"s") + " past deadline") : "All segments inside deadline";
+    document.getElementById("kTotalSub").style.color = m.breaches ? "var(--rose)" : "var(--green)";
+    document.getElementById("kDate").textContent = short(m.resolved);
+    document.getElementById("kDateSub").textContent = fmt(m.resolved);
+    document.getElementById("kAgency").textContent = m.agencyDays + " days";
+    document.getElementById("kOperator").textContent = m.operatorDays + " days";
+
+    // ownership bar
+    var bar = document.getElementById("ownBar");
+    bar.innerHTML = "";
+    var parts = [["agency",m.agencyDays],["system",m.holdDays],["operator",m.operatorDays]];
+    parts.forEach(function(p){
+      if(p[1] <= 0) return;
+      var i = document.createElement("i");
+      i.style.cssText = "background:"+OWNER_COLOR[p[0]]+";flex:"+p[1]+" 0 0;border-radius:0";
+      i.title = OWNER_LABEL[p[0]]+": "+p[1]+" days";
+      bar.appendChild(i);
+    });
+
+    // segments
+    var sw = document.getElementById("segs");
+    sw.innerHTML = "";
+    m.segs.forEach(function(s){
+      var late = s.owner!=="system" && s.actual > s.due;
+      var el = document.createElement("div");
+      el.className = "seg";
+      el.innerHTML =
+        '<div class="dot" style="background:'+OWNER_COLOR[s.owner]+'">'+s.n+'</div>'+
+        '<div style="flex:1;min-width:0">'+
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
+            '<span class="seg-t">'+s.stage.label+'</span>'+
+            '<span class="owner o-'+s.owner+'">'+OWNER_LABEL[s.owner]+'</span>'+
+            (late?'<span class="pill p-rose">Breach</span>':'')+
+          '</div>'+
+          '<div class="seg-m" style="margin-top:3px">'+
+            'Anchor <span class="mono">'+s.anchorLabel+'</span>'+
+            (s.stage.basis!=="held"
+              ? ' &middot; limit '+s.stage.limit+' '+s.stage.basis+' day'+(s.stage.limit===1?'':'s')
+              : ' &middot; '+s.stage.limit+' days held')+
+            ' &middot; due '+short(s.due)+
+          '</div>'+
+          '<div class="seg-m" style="margin-top:2px;color:'+(late?'var(--rose)':'var(--muted)')+'">'+
+            'Completed '+short(s.actual)+', '+s.elapsed+' day'+(s.elapsed===1?'':'s')+' elapsed. '+s.extra+
+          '</div>'+
+        '</div>';
+      sw.appendChild(el);
+    });
+
+    // trace
+    var t = [];
+    t.push("INPUT");
+    t.push("  institution      = " + m.rule.instFull);
+    t.push("  citation         = " + m.rule.citation);
+    t.push("  sector           = " + (SECTORS.filter(function(x){return x.id===state.sector})[0]||{}).label);
+    t.push("  received_at      = " + iso(m.received) + "   (" + fmt(m.received).split(",")[0] + ")");
+    t.push("  operator posture = " + m.posture.label + "  (" + m.posture.note + ")");
+    t.push("  holiday calendar = " + (state.holidays ? "applied" : "ignored"));
+    t.push("");
+    t.push("SEGMENT 1  agency notification");
+    t.push("  basis   = business days, limit " + m.rule.stages[0].limit);
+    t.push("  due_at  = add_business_days(received_at, " + m.rule.stages[0].limit + ") = " + iso(m.segs[0].due));
+    t.push("  actual  = " + iso(m.notifiedAt) + "   acknowledged " + iso(m.acknowledged));
+    t.push("");
+    var k = 2;
+    m.segs.slice(1).forEach(function(s){
+      if(s.owner === "system"){
+        t.push("HOLD  dispute filed");
+        t.push("  clock_held = true for " + s.stage.limit + " days, all downstream due dates shift");
+        t.push("");
+        return;
+      }
+      t.push("SEGMENT " + (k++) + "  " + s.stage.key);
+      t.push("  basis   = calendar days, limit " + s.stage.limit);
+      t.push("  anchor  = " + s.anchorLabel);
+      t.push("  due_at  = " + iso(s.due) + "      actual = " + iso(s.actual));
+      t.push("  state   = " + (s.actual > s.due ? "BREACH, " + Math.abs(diffDays(s.actual,s.due)) + " days over" : "within window"));
+      t.push("");
+    });
+    t.push("RESOLUTION");
+    t.push("  resolved_at     = " + iso(m.resolved));
+    t.push("  total elapsed   = " + m.total + " days from receipt");
+    t.push("  agency share    = " + m.agencyDays + " days (" + Math.round(m.agencyDays/m.total*100) + "%)");
+    if(m.holdDays) t.push("  held            = " + m.holdDays + " days");
+    t.push("  operator share  = " + m.operatorDays + " days (" + Math.round(m.operatorDays/m.total*100) + "%)");
+    document.getElementById("trace").textContent = t.join("\n");
+
+    drawFlow(m);
+    renderReminders(m);
+  }
+
+  /* ---------- acknowledgment reminder ladder ---------- */
+  /* Mirrors reminder_schedule() in compliance_clock.py. The ladder sits inside
+     the deemed-receipt window, because a chase sent after that date cannot
+     change anything the clock does. */
+  function ladderOffsets(d){
+    if(d <= 0) return [];
+    if(d === 1) return [1];
+    if(d === 2) return [1,2];
+    var mid = Math.floor((d+1)/2), out = [1, mid, d], seen = {}, r = [];
+    out.forEach(function(o){ if(o>=1 && o<=d && !seen[o]){ seen[o]=1; r.push(o); } });
+    return r.sort(function(a,b){ return a-b; });
+  }
+
+  var TARGETS = {
+    1:["operator primary contact"],
+    2:["operator primary contact","site supervisor"],
+    3:["operator primary contact","site supervisor","agency case officer"]
+  };
+  var STATE_WORD = { overdue:"Overdue", due:"Send today", pending:"Pending",
+                     sent:"Sent", stood_down:"Stood down", lapsed:"Lapsed" };
+
+  function renderReminders(m){
+    var rule = m.rule, deemed = rule.deemed || 3;
+    var notified = m.notifiedAt, acked = m.acknowledged;
+    var unstaffed = state.posture === "unstaffed";
+    var deemedDate = addCal(notified, deemed);
+    // "today" in the simulator is the moment the ladder is being judged at:
+    // the acknowledgment if one came, otherwise the deemed-receipt date.
+    var cursor = acked;
+    var ackDays = diffDays(notified, acked);
+
+    document.getElementById("remScope").textContent =
+      "  ·  " + rule.inst + ", deemed receipt " + deemed + " calendar days after delivery";
+    document.getElementById("remDeemed").textContent = short(deemedDate) + "  (day " + deemed + ")";
+
+    var host = document.getElementById("remLadder");
+    host.innerHTML = "";
+    var offs = ladderOffsets(deemed), anyFired = 0;
+
+    offs.forEach(function(off, i){
+      var stepNo = i + 1;
+      var due = addCal(notified, off);
+      var st;
+      if(ackDays <= off){ st = "stood_down"; }
+      else { st = "sent"; anyFired++; }
+      var why = st === "stood_down"
+        ? "operator acknowledged on day " + ackDays + ", before this step came due"
+        : "sent on day " + off + ", no acknowledgment received";
+
+      var who = (TARGETS[stepNo] || TARGETS[3]).slice();
+      if(unstaffed && stepNo === 1) who = who.concat(["postal fallback","air district contact"]);
+
+      var row = document.createElement("div");
+      row.className = "rung";
+      var colour = st === "stood_down" ? "var(--green)" : "var(--agency)";
+      row.innerHTML =
+        '<div class="rnum" style="background:'+colour+'">'+stepNo+'</div>'+
+        '<div><div class="rtitle">Chase '+stepNo+', due '+short(due)+'</div>'+
+        '<div class="rwho">'+who.join(" · ")+'</div>'+
+        '<div class="rwhy">'+why+'</div></div>'+
+        '<span class="rstate s-'+st+'">'+STATE_WORD[st]+'</span>';
+      host.appendChild(row);
+    });
+
+    var lapsed = ackDays > deemed;
+    var stEl = document.getElementById("remState");
+    var whyEl = document.getElementById("remWhy");
+    if(anyFired === 0){
+      stEl.textContent = "No chase needed";
+      stEl.style.color = "var(--green)";
+      whyEl.textContent = "Acknowledged on day " + ackDays + ", inside the window. The whole ladder stood down.";
+    } else if(lapsed){
+      stEl.textContent = anyFired + " chase" + (anyFired===1?"":"s") + ", all unanswered";
+      stEl.style.color = "var(--rose)";
+      whyEl.textContent = "Acknowledged on day " + ackDays + ", past deemed receipt. The chases fired and changed nothing: "
+        + "receipt still anchors to the acknowledgment, so every operator deadline moved out by "
+        + (ackDays - deemed) + " day" + (ackDays - deemed === 1 ? "" : "s") + ".";
+    } else {
+      stEl.textContent = anyFired + " chase" + (anyFired===1?"":"s") + " sent";
+      stEl.style.color = "var(--amber)";
+      whyEl.textContent = "Acknowledged on day " + ackDays + ", inside the window but only after chasing.";
+    }
+
+    var fb = document.getElementById("remFallback");
+    fb.innerHTML = unstaffed
+      ? '<div class="sflag" style="background:var(--amber-lt);color:var(--amber)">'
+        + 'Unstaffed site. No monitored inbox, so the postal and district fallback is raised at chase 1 rather than at the end. '
+        + 'Closed and inactive landfills are in scope from January 2027.</div>'
+      : "";
+  }
+
+  /* ---------- institution status bars ---------- */
+  /* Sample portfolio counts. Replace with a query over obligation grouped by
+     rule_version.authority once the build has real volume. */
+  /* Two bars per institution, never one. Agency timeliness and operator
+     acknowledgment are orthogonal: a notice issued late is still separately
+     acknowledged, awaiting, or past deemed receipt. Stacking them on one axis
+     would produce a total that means nothing, which is the same mistake the
+     two data tiers exist to prevent. Each bar partitions the same `issued`. */
+  var INSTITUTIONS = [
+    { name:"CARB", full:"California Air Resources Board", window:"7 business days",
+      issued:142, lateNotice:11, acknowledged:109, awaiting:21, pastDeemed:12 },
+    { name:"Air district", full:"Delegated districts under MOU with CARB", window:"10 business days",
+      issued:64, lateNotice:17, acknowledged:48, awaiting:9, pastDeemed:7 },
+    { name:"US EPA", full:"Super emitter program, timings provisional", window:"5 business days",
+      issued:18, lateNotice:2, acknowledged:14, awaiting:3, pastDeemed:1 }
+  ];
+
+  function bandHTML(segs){
+    var bar = segs.map(function(s){
+      return '<i style="background:'+s[0]+';flex:'+s[1]+' 0 0" title="'+s[2]+': '+s[1]+'"></i>';
+    }).join("");
+    var keys = segs.map(function(s){
+      return '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'
+        + s[0] + ';margin-right:4px"></span>' + s[2] + ' <b>' + s[1] + '</b></span>';
+    }).join("");
+    return '<div class="sbar">'+bar+'</div><div class="skeys">'+keys+'</div>';
+  }
+
+  function renderInstitutions(){
+    var host = document.getElementById("instPanel");
+    host.innerHTML = "";
+    INSTITUTIONS.forEach(function(x){
+      var onTime = x.issued - x.lateNotice;
+      var latePct = Math.round(x.lateNotice / x.issued * 100);
+      var ackSum = x.acknowledged + x.awaiting + x.pastDeemed;
+
+      var el = document.createElement("div");
+      el.className = "inst";
+
+      var flag = latePct >= 20
+        ? '<div class="sflag" style="background:var(--rose-lt);color:var(--rose)">'
+          + latePct + '% of notices were issued outside the ' + x.window + ' window. '
+          + 'That time comes out of the operator’s response period, not the agency’s.</div>'
+        : (x.pastDeemed > 0
+          ? '<div class="sflag" style="background:var(--amber-lt);color:var(--amber)">'
+            + x.pastDeemed + ' notice' + (x.pastDeemed===1?"":"s") + ' past deemed receipt with no acknowledgment. '
+            + 'Chasing can no longer change those clocks.</div>'
+          : "");
+
+      el.innerHTML =
+        '<div class="inst-hd"><div><div class="inst-name">'+x.name+'</div>'+
+        '<div class="inst-sub">'+x.full+' · notification window '+x.window+'</div></div>'+
+        '<div style="text-align:right"><div style="font-size:21px;font-weight:700;font-variant-numeric:tabular-nums">'+x.issued+'</div>'+
+        '<div class="inst-sub">notices issued</div></div></div>'+
+
+        '<div style="margin-top:11px"><div class="kpi-l">Agency, against its own notification window</div>'+
+        bandHTML([["var(--teal)", onTime, "Issued on time"],
+                  ["var(--rose)", x.lateNotice, "Issued late"]])+'</div>'+
+
+        '<div style="margin-top:12px"><div class="kpi-l">Operator, acknowledgment of those notices</div>'+
+        bandHTML([["var(--green)", x.acknowledged, "Acknowledged"],
+                  ["var(--agency)", x.awaiting, "Awaiting, inside window"],
+                  ["var(--amber)", x.pastDeemed, "Past deemed receipt"]])+'</div>'+
+        (ackSum === x.issued ? "" :
+          '<div class="sflag" style="background:var(--rose-lt);color:var(--rose)">Data error: acknowledgment states sum to '
+          + ackSum + ', not ' + x.issued + '.</div>') + flag;
+      host.appendChild(el);
+    });
+  }
+
+  /* ---------- flow diagram ---------- */
+  function drawFlow(m){
+    var W=1060,H=300;
+    var lanes=[{k:"agency",y:74,l:"INSTITUTION"},{k:"operator",y:166,l:"OPERATOR"},{k:"system",y:252,l:"PLATFORM"}];
+    var nodes=[
+      {x:70, lane:"system",  t:"Verified plume", s:"ingested, licence tagged"},
+      {x:238,lane:"agency",  t:"Review", s:"attribution confirmed"},
+      {x:396,lane:"agency",  t:"Notice issued", s:"clock starts here"},
+      {x:554,lane:"operator",t:"Inspect", s:"OGI, M21, SEM, drone"},
+      {x:712,lane:"operator",t:"Findings", s:"component logged"},
+      {x:858,lane:"operator",t:"Repair", s:"corrective action"},
+      {x:985,lane:"operator",t:"Re-monitor", s:"below threshold"}
+    ];
+    var svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="End to end compliance clock flow across institution, operator and platform lanes">';
+    svg+='<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">'+
+         '<path d="M0,0 L7,3 L0,6 z" fill="#94a3b8"/></marker></defs>';
+    lanes.forEach(function(L){
+      svg+='<line x1="56" y1="'+L.y+'" x2="'+(W-20)+'" y2="'+L.y+'" stroke="var(--line)" stroke-width="1"/>';
+      svg+='<text x="56" y="'+(L.y-26)+'" font-size="9.5" letter-spacing="1.4" font-weight="700" fill="'+OWNER_COLOR[L.k]+'">'+L.l+'</text>';
+    });
+    function ly(k){ return lanes.filter(function(x){return x.k===k})[0].y; }
+    for(var i=0;i<nodes.length-1;i++){
+      var a=nodes[i], b=nodes[i+1];
+      var ax=a.x+52, ay=ly(a.lane), bx=b.x-52, by=ly(b.lane);
+      svg+='<path d="M'+ax+','+ay+' C'+((ax+bx)/2)+','+ay+' '+((ax+bx)/2)+','+by+' '+bx+','+by+'" '+
+           'fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#ah)"/>';
+    }
+    nodes.forEach(function(n){
+      var y=ly(n.lane), c=OWNER_COLOR[n.lane];
+      svg+='<rect x="'+(n.x-52)+'" y="'+(y-19)+'" width="104" height="38" rx="7" fill="'+c+'" opacity="0.1"/>';
+      svg+='<rect x="'+(n.x-52)+'" y="'+(y-19)+'" width="104" height="38" rx="7" fill="none" stroke="'+c+'" stroke-width="1.3"/>';
+      svg+='<text x="'+n.x+'" y="'+(y-3)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">'+n.t+'</text>';
+      svg+='<text x="'+n.x+'" y="'+(y+11)+'" text-anchor="middle" font-size="8.5" fill="var(--muted)">'+n.s+'</text>';
+    });
+    // clock start marker
+    svg+='<line x1="396" y1="30" x2="396" y2="'+(H-14)+'" stroke="var(--rose)" stroke-width="1.3" stroke-dasharray="5 4"/>';
+    svg+='<text x="404" y="26" font-size="10" font-weight="700" fill="var(--rose)">CLOCK STARTS, not at detection</text>';
+    // latency bracket
+    svg+='<path d="M70,'+(ly("system")+30)+' L70,'+(H-22)+' L396,'+(H-22)+' L396,'+(ly("agency")+28)+'" fill="none" stroke="var(--amber)" stroke-width="1.2" stroke-dasharray="3 3"/>';
+    svg+='<text x="100" y="'+(H-8)+'" font-size="9.5" font-weight="700" fill="var(--amber)">Latency gap, '+m.agencyDays+' days aging before the operator is told</text>';
+    svg+='</svg>';
+    document.getElementById("flowCard").innerHTML = svg;
+  }
+
+  /* ---------- institution comparison ---------- */
+  function instTable(){
+    var rows = Object.keys(RULES).map(function(k){
+      var r = RULES[k];
+      var notify = r.stages[0];
+      var opTotal = 0;
+      r.stages.slice(1).forEach(function(s){ opTotal = r.cumulative ? Math.max(opTotal, s.limit) : opTotal + s.limit; });
+      return '<tr>'+
+        '<td><b>'+r.inst+'</b><div class="seg-m">'+r.instFull+'</div></td>'+
+        '<td class="mono">'+r.citation+'</td>'+
+        '<td>'+notify.limit+' business days</td>'+
+        '<td>'+r.stages[1].limit+' calendar days</td>'+
+        '<td>'+opTotal+' calendar days<div class="seg-m">'+(r.cumulative?"windows run concurrently from notification":"windows run sequentially, each from the prior step")+'</div></td>'+
+        '<td><span class="pill '+(k==="epa"?"p-amber":"p-green")+'">'+r.status+'</span></td>'+
+      '</tr>';
+    }).join("");
+    document.getElementById("instTable").innerHTML =
+      '<table><thead><tr><th style="width:19%">Institution</th><th style="width:16%">Citation</th>'+
+      '<th style="width:14%">Notification</th><th style="width:14%">Inspection</th>'+
+      '<th style="width:21%">Operator total</th><th style="width:16%">Status</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  }
+
+  /* ---------- wiring ---------- */
+  var instSel = document.getElementById("inst");
+  Object.keys(RULES).forEach(function(k){
+    var o=document.createElement("option"); o.value=k; o.textContent=RULES[k].instFull+" — "+RULES[k].citation;
+    instSel.appendChild(o);
+  });
+  instSel.value = state.rule;
+
+  var secSel = document.getElementById("sector");
+  function fillSectors(){
+    var allowed = RULES[state.rule].sectors;
+    secSel.innerHTML = "";
+    SECTORS.forEach(function(s){
+      if(allowed.indexOf(s.id)<0) return;
+      var o=document.createElement("option"); o.value=s.id; o.textContent=s.label; secSel.appendChild(o);
+    });
+    if(allowed.indexOf(state.sector)<0) state.sector = allowed[0];
+    secSel.value = state.sector;
+  }
+  fillSectors();
+
+  var pc = document.getElementById("posture");
+  Object.keys(POSTURE).forEach(function(k){
+    var b=document.createElement("button");
+    b.className="chip"; b.type="button"; b.textContent=POSTURE[k].label;
+    b.setAttribute("aria-pressed", k===state.posture ? "true":"false");
+    b.addEventListener("click", function(){
+      state.posture=k;
+      Array.prototype.forEach.call(pc.children,function(c){ c.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      render();
+    });
+    pc.appendChild(b);
+  });
+
+  instSel.addEventListener("change", function(){ state.rule=this.value; fillSectors(); render(); });
+  secSel.addEventListener("change", function(){ state.sector=this.value; render(); });
+  document.getElementById("recv").addEventListener("change", function(){
+    if(this.value){ state.recv=this.value; render(); }
+  });
+  document.getElementById("dispute").addEventListener("change", function(){ state.dispute=this.checked; render(); });
+  document.getElementById("holidays").addEventListener("change", function(){ state.holidays=this.checked; render(); });
+
+  instTable();
+  renderInstitutions();
+  render();
+})();
+</script>
+</body>
+</html>

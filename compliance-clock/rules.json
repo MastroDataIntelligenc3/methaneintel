@@ -1,0 +1,249 @@
+{
+  "$schema_version": "1.0.0",
+  "owner": "Gbemisola Adewuya",
+  "owner_org": "Big Data Rhino",
+  "_owner_note": [
+    "Gbemisola Adewuya owns the contents of this registry. Every stage limit,",
+    "anchor and basis below is a regulatory interpretation, so changes are",
+    "approved by the owner rather than decided in a code review."
+  ],
+  "_comment": [
+    "MethaneIntel rules registry. This file is DATA, not code.",
+    "In production these rows live in the rule_version table. Every obligation",
+    "references exactly one rule_version_id and that reference never changes,",
+    "so a deadline computed in 2026 is still reproducible in 2031.",
+    "",
+    "Stage limits below are modelled on 17 CCR 95669.1 (in force) and the CARB",
+    "Landfill Methane Regulation as amended November 2025. Confirm every limit",
+    "against the adopted rulemaking file before production use."
+  ],
+
+  "timezones": {
+    "CA": "America/Los_Angeles",
+    "US": "America/New_York"
+  },
+
+  "holiday_calendars": {
+    "CA": [
+      "2026-01-01", "2026-01-19", "2026-02-16", "2026-03-31", "2026-05-25",
+      "2026-07-03", "2026-09-07", "2026-11-11", "2026-11-26", "2026-11-27",
+      "2026-12-25",
+      "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-31", "2027-05-31",
+      "2027-07-05", "2027-09-06", "2027-11-11", "2027-11-25", "2027-11-26",
+      "2027-12-24",
+      "2028-01-03", "2028-01-17", "2028-02-21", "2028-03-31", "2028-05-29",
+      "2028-07-04", "2028-09-04", "2028-11-10", "2028-11-23", "2028-11-24",
+      "2028-12-25"
+    ],
+    "US": [
+      "2026-01-01", "2026-01-19", "2026-02-16", "2026-05-25", "2026-06-19",
+      "2026-07-03", "2026-09-07", "2026-10-12", "2026-11-11", "2026-11-26",
+      "2026-12-25",
+      "2027-01-01", "2027-01-18", "2027-02-15", "2027-05-31", "2027-06-18",
+      "2027-07-05", "2027-09-06", "2027-10-11", "2027-11-11", "2027-11-25",
+      "2027-12-24"
+    ]
+  },
+
+  "rule_versions": [
+    {
+      "id": "CCR-95669.1.v1",
+      "jurisdiction": "CA",
+      "authority": "CARB",
+      "authority_full": "California Air Resources Board",
+      "citation": "17 CCR 95669.1",
+      "title": "Remotely detected emission plumes, crude oil and natural gas facilities",
+      "sector_scope": ["oilgas", "storage"],
+      "effective_from": "2024-04-01",
+      "effective_to": null,
+      "deemed_receipt_days": 3,
+      "deemed_receipt_basis": "calendar",
+      "accepted_inspection_methods": ["ogi", "method_21"],
+      "stages": [
+        {
+          "key": "notify",
+          "label": "Agency notifies operator of the detected plume",
+          "owner": "agency",
+          "limit": 7,
+          "basis": "business",
+          "anchor": "received_at"
+        },
+        {
+          "key": "inspect",
+          "label": "Operator inspects using OGI or EPA Method 21",
+          "owner": "operator",
+          "limit": 5,
+          "basis": "calendar",
+          "anchor": "receipt_at"
+        },
+        {
+          "key": "report",
+          "label": "Findings reported to the agency",
+          "owner": "operator",
+          "limit": 10,
+          "basis": "calendar",
+          "anchor": "receipt_at"
+        },
+        {
+          "key": "repair",
+          "label": "Repair completed and documented",
+          "owner": "operator",
+          "limit": 14,
+          "basis": "calendar",
+          "anchor": "receipt_at"
+        }
+      ]
+    },
+    {
+      "id": "LMR-2027.v1",
+      "jurisdiction": "CA",
+      "authority": "CARB",
+      "authority_full": "CARB Landfill Methane Regulation, amended November 2025",
+      "citation": "17 CCR 95460 et seq., as amended",
+      "title": "Municipal solid waste landfill methane, remote plume response",
+      "sector_scope": ["landfill"],
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "deemed_receipt_days": 3,
+      "deemed_receipt_basis": "calendar",
+      "accepted_inspection_methods": ["sem", "ogi", "method_21", "drone_laser"],
+      "stages": [
+        {
+          "key": "notify",
+          "label": "Agency notifies operator of the remotely detected plume",
+          "owner": "agency",
+          "limit": 7,
+          "basis": "business",
+          "anchor": "received_at"
+        },
+        {
+          "key": "inspect",
+          "label": "Targeted surface emission monitoring at plume coordinates",
+          "owner": "operator",
+          "limit": 5,
+          "basis": "calendar",
+          "anchor": "receipt_at"
+        },
+        {
+          "key": "report",
+          "label": "Corrective action initiated following exceedance",
+          "owner": "operator",
+          "limit": 3,
+          "basis": "calendar",
+          "anchor": "prev_stage_end"
+        },
+        {
+          "key": "repair",
+          "label": "Affected area re-monitored below threshold",
+          "owner": "operator",
+          "limit": 10,
+          "basis": "calendar",
+          "anchor": "prev_stage_end"
+        }
+      ]
+    },
+    {
+      "id": "DISTRICT-MOU.v1",
+      "jurisdiction": "CA",
+      "authority": "AIR_DISTRICT",
+      "authority_full": "Delegated air district operating under MOU with CARB",
+      "citation": "District rule under CARB MOU",
+      "title": "District implemented remote plume response, local review step added",
+      "sector_scope": ["landfill", "wastewater", "dairy"],
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "deemed_receipt_days": 3,
+      "deemed_receipt_basis": "calendar",
+      "accepted_inspection_methods": ["sem", "ogi", "method_21", "drone_laser"],
+      "stages": [
+        {
+          "key": "notify",
+          "label": "District notifies operator, includes local review step",
+          "owner": "agency",
+          "limit": 10,
+          "basis": "business",
+          "anchor": "received_at"
+        },
+        {
+          "key": "inspect",
+          "label": "Targeted monitoring at plume coordinates",
+          "owner": "operator",
+          "limit": 5,
+          "basis": "calendar",
+          "anchor": "receipt_at"
+        },
+        {
+          "key": "report",
+          "label": "Corrective action initiated",
+          "owner": "operator",
+          "limit": 3,
+          "basis": "calendar",
+          "anchor": "prev_stage_end"
+        },
+        {
+          "key": "repair",
+          "label": "Re-monitor and submit results to the district",
+          "owner": "operator",
+          "limit": 14,
+          "basis": "calendar",
+          "anchor": "prev_stage_end"
+        }
+      ]
+    },
+    {
+      "id": "EPA-OOOOB.v1",
+      "jurisdiction": "US",
+      "authority": "EPA",
+      "authority_full": "US EPA super emitter program",
+      "citation": "40 CFR 60 subpart OOOOb",
+      "title": "Super emitter program notification and investigation",
+      "sector_scope": ["oilgas", "storage", "landfill"],
+      "effective_from": "2024-05-07",
+      "effective_to": null,
+      "deemed_receipt_days": 5,
+      "deemed_receipt_basis": "calendar",
+      "accepted_inspection_methods": ["ogi", "method_21"],
+      "_warning": "Federal timings moved repeatedly through 2025 and 2026. Treat as provisional and reverify before use.",
+      "stages": [
+        {
+          "key": "notify",
+          "label": "Program notifies the owner or operator",
+          "owner": "agency",
+          "limit": 5,
+          "basis": "business",
+          "anchor": "received_at"
+        },
+        {
+          "key": "inspect",
+          "label": "Investigation of the notified location begins",
+          "owner": "operator",
+          "limit": 5,
+          "basis": "calendar",
+          "anchor": "receipt_at"
+        },
+        {
+          "key": "report",
+          "label": "Investigation report submitted",
+          "owner": "operator",
+          "limit": 15,
+          "basis": "calendar",
+          "anchor": "receipt_at"
+        },
+        {
+          "key": "repair",
+          "label": "Corrective action documented",
+          "owner": "operator",
+          "limit": 30,
+          "basis": "calendar",
+          "anchor": "receipt_at"
+        }
+      ]
+    }
+  ],
+
+  "state_thresholds": {
+    "_comment": "days_remaining is computed against the civil date in the jurisdiction timezone",
+    "due": 1,
+    "approaching": 3
+  }
+}

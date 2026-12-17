@@ -1,0 +1,593 @@
+<title>MethaneIntel POC Acceptance</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+
+<style>
+/* Layout: one column, sticky progress bar, three staged sections of step cards,
+   live decision panel pinned at the end. Instrument, not a brochure. */
+:root{
+  --navy:#0f2744; --navy-ink:#ffffff; --navy-soft:#1e3a5f;
+  --bg:#f4f6f9; --surface:#ffffff; --ink:#111c2e; --muted:#5b6b82; --line:#dde4ed;
+  --green:#15803d; --green-bg:#dcfce7; --green-line:#86efac;
+  --amber:#b45309; --amber-bg:#fef3c7; --amber-line:#fcd34d;
+  --rose:#a4133c; --rose-bg:#ffe3ea; --rose-line:#fda4b4;
+  --accent:#0f6b6b;
+  --f-display:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --f-body:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --navy:#0a1a2f; --navy-ink:#e8eef6; --navy-soft:#16304f;
+    --bg:#070d17; --surface:#0f1827; --ink:#e4ebf4; --muted:#93a4bb; --line:#1e2b3e;
+    --green:#4ade80; --green-bg:#06301c; --green-line:#15803d;
+    --amber:#fbbf24; --amber-bg:#3a2706; --amber-line:#b45309;
+    --rose:#fb7a95; --rose-bg:#3d0c1b; --rose-line:#a4133c;
+    --accent:#2dd4bf;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --navy:#0a1a2f; --navy-ink:#e8eef6; --navy-soft:#16304f;
+  --bg:#070d17; --surface:#0f1827; --ink:#e4ebf4; --muted:#93a4bb; --line:#1e2b3e;
+  --green:#4ade80; --green-bg:#06301c; --green-line:#15803d;
+  --amber:#fbbf24; --amber-bg:#3a2706; --amber-line:#b45309;
+  --rose:#fb7a95; --rose-bg:#3d0c1b; --rose-line:#a4133c;
+  --accent:#2dd4bf;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.band{background:var(--navy);color:var(--navy-ink)}
+.wrap{max-width:860px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px))}
+.band .wrap{padding-block:26px}
+main.wrap{padding-block:0 64px}
+
+h1{font-family:var(--f-display);font-size:clamp(28px,5vw,38px);line-height:1.1;margin:10px 0 8px;
+  font-weight:700;text-wrap:balance;letter-spacing:-.015em}
+.eyebrow{font-size:11px;letter-spacing:.17em;text-transform:uppercase;font-weight:600;color:var(--accent)}
+.lede{color:#c3d1e2;max-width:62ch;margin:0;font-size:14.5px}
+:root[data-theme="dark"] .lede{color:#93a4bb}
+h2{font-family:var(--f-display);font-size:23px;font-weight:700;margin:0 0 4px;letter-spacing:-.01em}
+.sect-sub{color:var(--muted);font-size:13.5px;margin:0 0 14px;max-width:70ch}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:14px}
+section{margin-top:34px}
+.mono{font-family:var(--f-mono);font-size:12.5px}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* sticky progress */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+  z-index:12;background:var(--navy)}
+.sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--surface);
+  border-bottom:1px solid var(--line)}
+.sticky .wrap{padding-block:9px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.prog{flex:1;min-width:140px;height:7px;background:var(--line);border-radius:999px;overflow:hidden;display:flex}
+.prog i{display:block;height:100%}
+.who{display:flex;align-items:center;gap:7px;min-width:0}
+.who input{font:inherit;font-size:13px;padding:5px 9px;border:1px solid var(--line);border-radius:7px;
+  background:var(--bg);color:var(--ink);width:150px;max-width:38vw}
+
+/* scope table */
+.tbl-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:520px}
+th{background:var(--navy);color:var(--navy-ink);text-align:left;padding:9px 11px;
+  font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:600}
+td{padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;border:1px solid}
+.p-live{background:var(--green-bg);color:var(--green);border-color:var(--green-line)}
+.p-pend{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-line)}
+.p-out{background:var(--bg);color:var(--muted);border-color:var(--line)}
+
+/* flow */
+.flow{display:grid;gap:8px}
+.fstep{display:grid;grid-template-columns:30px 1fr auto;gap:11px;align-items:start;
+  padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.fstep.on{border-color:var(--green-line);background:var(--green-bg)}
+.fnum{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  font-family:var(--f-mono);font-size:12px;font-weight:600;background:var(--navy);color:var(--navy-ink)}
+.fstep.on .fnum{background:var(--green);color:#fff}
+:root[data-theme="dark"] .fstep.on .fnum{color:#06301c}
+.ftitle{font-weight:600;font-size:14px}
+.fmeta{font-size:12px;color:var(--muted)}
+
+/* steps */
+.step{border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:12px;overflow:hidden}
+.step-hd{display:grid;grid-template-columns:auto 1fr;gap:11px;padding:14px 16px;align-items:start}
+.code{font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--navy-ink);
+  background:var(--navy);padding:3px 8px;border-radius:5px}
+.step-t{font-weight:600;font-size:15px;margin-bottom:3px}
+.step-d{font-size:13.5px;color:var(--muted)}
+.looks{font-size:12.5px;margin-top:7px;padding:8px 11px;border-left:3px solid var(--accent);
+  background:var(--bg);border-radius:0 6px 6px 0}
+.looks b{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);display:block;margin-bottom:2px}
+.step-ft{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 16px 14px}
+.vb{font:inherit;font-size:12.5px;font-weight:600;padding:7px 15px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line);background:var(--bg);color:var(--muted)}
+.vb:hover{border-color:var(--muted)}
+.vb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.vb[aria-pressed="true"][data-v="pass"]{background:var(--green-bg);border-color:var(--green-line);color:var(--green)}
+.vb[aria-pressed="true"][data-v="concern"]{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber)}
+.vb[aria-pressed="true"][data-v="fail"]{background:var(--rose-bg);border-color:var(--rose-line);color:var(--rose)}
+.note{flex:1;min-width:180px;font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--line);
+  border-radius:7px;background:var(--bg);color:var(--ink);resize:vertical;min-height:38px}
+
+/* decision */
+.verdict{border-radius:10px;padding:20px;border:2px solid var(--line);background:var(--surface)}
+.verdict.go{border-color:var(--green-line);background:var(--green-bg)}
+.verdict.fix{border-color:var(--amber-line);background:var(--amber-bg)}
+.verdict.no{border-color:var(--rose-line);background:var(--rose-bg)}
+.vlabel{font-family:var(--f-display);font-size:30px;font-weight:700;line-height:1.1;margin-bottom:4px}
+.counts{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+.cnt b{display:block;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.cnt span{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.panel{display:grid;gap:9px;margin-top:14px}
+.trow{display:flex;justify-content:space-between;gap:12px;align-items:baseline;
+  padding-bottom:7px;border-bottom:1px solid var(--line);font-size:13.5px}
+.trow:last-child{border-bottom:0;padding-bottom:0}
+.empty{color:var(--muted);font-size:13.5px;padding:14px 0;text-align:center}
+.status{font-size:12px;color:var(--muted);margin-top:10px}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+a{color:var(--accent)}
+@media (max-width:560px){
+  .step-hd{grid-template-columns:1fr}
+  .fstep{grid-template-columns:30px 1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="band"><div class="wrap">
+  <div class="eyebrow">Big Data Rhino &middot; MethaneIntel</div>
+  <h1>POC Acceptance Test</h1>
+  <p class="lede">Twelve steps against the live build at labzone. Record a verdict on each. The panel at the end turns your verdicts into the go or no-go recommendation, pooled across everyone testing.</p>
+</div></div>
+
+<div class="sticky"><div class="wrap">
+  <div class="who">
+    <label for="tester" style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600">Tester</label>
+    <input id="tester" type="text" placeholder="Your name" autocomplete="name">
+  </div>
+  <div class="prog" id="prog" role="img" aria-label="Steps recorded"></div>
+  <div class="mono tnum" id="progtxt" style="color:var(--muted)">0 / 12</div>
+</div></div>
+
+<main class="wrap">
+
+<section>
+  <h2>What is live, and what is not</h2>
+  <p class="sect-sub">Test only the green rows. The amber and grey rows are named here so nobody spends the session looking for a screen that does not exist yet.</p>
+  <div class="card tbl-scroll">
+    <table>
+      <thead><tr><th style="width:30%">Capability</th><th style="width:16%">In this POC</th><th>What that means for the session</th></tr></thead>
+      <tbody>
+        <tr><td>Methane map, artifact and verified layers</td><td><span class="pill p-live">Live</span></td><td>Test it. Steps A1 to A5.</td></tr>
+        <tr><td>Header metrics</td><td><span class="pill p-live">Live</span></td><td>Test it. Step A1.</td></tr>
+        <tr><td>Compliance clock</td><td><span class="pill p-live">Live</span></td><td>Test it. Steps B1 to B4.</td></tr>
+        <tr><td>Operator profiles and exposure scoring</td><td><span class="pill p-out">Not in POC</span></td><td>Do not test. Specified, not built.</td></tr>
+        <tr><td>Field response loop, inspection to close</td><td><span class="pill p-out">Not in POC</span></td><td>Do not test. This is the paid workflow.</td></tr>
+        <tr><td>Evidence packets and chain of custody</td><td><span class="pill p-out">Not in POC</span></td><td>Do not test. This is the commercial moat.</td></tr>
+        <tr><td>Communities and exposure modelling</td><td><span class="pill p-out">Not in POC</span></td><td>Do not test. Highest liability surface.</td></tr>
+        <tr><td>Alerts, reports, admin roles</td><td><span class="pill p-out">Not in POC</span></td><td>Do not test.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card" style="border-left:4px solid var(--amber);background:var(--amber-bg)">
+    <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--amber);margin-bottom:4px">Read this before judging the POC</div>
+    <p style="margin:0;font-size:13.5px">This build tests whether the premise lands, not whether the business is defensible. The parts that make MethaneIntel hard to copy, the field response loop and the sealed evidence packet, are not in it. A clean pass here means the idea reads; it does not mean the product is nearly finished.</p>
+  </div>
+</section>
+
+<section>
+  <h2>End to end flow</h2>
+  <p class="sect-sub">The full obligation loop, with the three stages this POC covers marked in green. The clock starts at notification, not detection, which is why stage three is where the product earns its place.</p>
+  <div class="card">
+    <div class="flow">
+      <div class="fstep on"><div class="fnum">1</div><div><div class="ftitle">Detection ingested</div><div class="fmeta">Sentinel-2 artifact cluster, or a quantified plume from a vendor. Two tiers, never merged.</div></div><span class="pill p-live">In POC</span></div>
+      <div class="fstep on"><div class="fnum">2</div><div><div class="ftitle">Attributed to a facility</div><div class="fmeta">Wind bearing plus the 5 km monitoring box turns a hotspot into a named operator.</div></div><span class="pill p-live">In POC</span></div>
+      <div class="fstep on"><div class="fnum">3</div><div><div class="ftitle">Agency notifies the operator</div><div class="fmeta">The statutory clock starts here. Business days for the agency, calendar days for the operator.</div></div><span class="pill p-live">In POC</span></div>
+      <div class="fstep"><div class="fnum">4</div><div><div class="ftitle">Operator inspects at the coordinates</div><div class="fmeta">Targeted monitoring, method recorded against the rule's accepted list.</div></div><span class="pill p-out">Not built</span></div>
+      <div class="fstep"><div class="fnum">5</div><div><div class="ftitle">Findings and corrective action logged</div><div class="fmeta">Component identified, repair carried out and documented.</div></div><span class="pill p-out">Not built</span></div>
+      <div class="fstep"><div class="fnum">6</div><div><div class="ftitle">Re-monitored below threshold</div><div class="fmeta">Verification pass closes the obligation.</div></div><span class="pill p-out">Not built</span></div>
+      <div class="fstep"><div class="fnum">7</div><div><div class="ftitle">Evidence packet sealed</div><div class="fmeta">Hash chained custody log, signed export, rule version stamped.</div></div><span class="pill p-out">Not built</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="steps">
+  <h2>Stage A &middot; Detection and attribution</h2>
+  <p class="sect-sub">Open the map at labzone. Work through these without anyone narrating over your shoulder. If you need something explained, that is the finding.</p>
+  <div id="stageA"></div>
+</section>
+
+<section>
+  <h2>Stage B &middot; The compliance clock</h2>
+  <p class="sect-sub">This is the part no detection vendor offers. Judge it as a regulator or a landfill compliance manager would.</p>
+  <div id="stageB"></div>
+</section>
+
+<section>
+  <h2>Stage C &middot; Commercial judgment</h2>
+  <p class="sect-sub">Three questions that decide the recommendation. A fail on any one of these is a no-go on its own, whatever the rest of the session showed.</p>
+  <div id="stageC"></div>
+</section>
+
+<section>
+  <h2>Recommendation</h2>
+  <p class="sect-sub">Computed live from every tester's verdicts.</p>
+  <div class="verdict" id="verdict">
+    <div class="vlabel" id="vlabel">Awaiting verdicts</div>
+    <div id="vrule" style="font-size:13.5px;color:var(--muted)">Record a verdict on all twelve steps to produce a recommendation.</div>
+    <div class="counts">
+      <div class="cnt"><b id="cPass" class="tnum">0</b><span>Pass</span></div>
+      <div class="cnt"><b id="cConcern" class="tnum">0</b><span>Concern</span></div>
+      <div class="cnt"><b id="cFail" class="tnum">0</b><span>Fail</span></div>
+      <div class="cnt"><b id="cTesters" class="tnum">0</b><span>Testers</span></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);margin-bottom:9px">Decision rule</div>
+    <div class="panel">
+      <div class="trow"><span><b>Go</b>, proceed to build stages one to four</span><span style="color:var(--green);font-weight:600">No fail in Stage C, two or fewer concerns in A and B</span></div>
+      <div class="trow"><span><b>Go with fixes</b>, named gaps closed first</span><span style="color:var(--amber);font-weight:600">Fails confined to A and B, Stage C clear</span></div>
+      <div class="trow"><span><b>No go</b>, reposition before building further</span><span style="color:var(--rose);font-weight:600">Any fail in Stage C</span></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);margin-bottom:9px">Session results</div>
+    <div id="tally"><div class="empty">No verdicts recorded yet. Yours will appear here, alongside everyone else testing.</div></div>
+    <div class="status" id="status">Connecting to the shared results store.</div>
+  </div>
+</section>
+
+<footer>
+  Owner: Gbemisola Adewuya, Big Data Rhino. Test target: labzone.bigdatarhino.com.
+  Clock behaviour is governed by 17 CCR 95669.1 (in force) and the CARB Landfill Methane Regulation as amended November 2025, effective 1 January 2027.
+  Stage limits in the build are modelled and not yet confirmed against the adopted rulemaking file.
+</footer>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var STEPS = [
+    {id:"A1", stage:"A", t:"Read the four header metrics without help",
+     d:"Look at the numbers above the map. Say out loud which of them are screening signal and which are compliance figures.",
+     look:"Two of them carry no units because the Sentinel-2 pipeline cannot quantify emissions. If that is not obvious from the screen, the two tier model is not landing."},
+    {id:"A2", stage:"A", t:"Switch the layer toggle",
+     d:"Move between the artifact layer, the verified layer, and both together.",
+     look:"The difference should be obvious before anyone explains it. Verified plumes must not look like a stronger version of the same thing."},
+    {id:"A3", stage:"A", t:"Select one facility",
+     d:"Click into a single site and read its detail panel.",
+     look:"It should tell you what to do next, not only what was seen. A panel that reports without recommending is a map, not a compliance tool."},
+    {id:"A4", stage:"A", t:"Run the time slider across the window",
+     d:"Play the sequence and watch one location over time.",
+     look:"Repeat activity at the same coordinates should stand out from one-off hits. Recurrence is what a regulator escalates on."},
+    {id:"A5", stage:"A", t:"Find a site with artifacts but no verified plume",
+     d:"Locate a facility showing screening clusters where no quantified plume exists.",
+     look:"The product must recommend requesting a verified pass. If anything on screen invites issuing a notice from screening data alone, stop and mark this a fail."},
+
+    {id:"B1", stage:"B", t:"Open one obligation and brief it",
+     d:"Pick an obligation on the compliance clock. State who owes what, by when.",
+     look:"You should manage it from the screen alone. If you cannot say who the deadline belongs to, the ownership split is not reading."},
+    {id:"B2", stage:"B", t:"Change the governing institution",
+     d:"Switch between CARB, the air district, and EPA.",
+     look:"Deadlines should move, and the screen should name the rule that produced them. Districts add a local review step, which is the largest single driver of elapsed time."},
+    {id:"B3", stage:"B", t:"Find the detection to notification gap",
+     d:"Locate how many days the plume aged before the operator was told.",
+     look:"This should be a number on the screen, not something you calculate. No detection vendor publishes it, which is exactly why it belongs here."},
+    {id:"B4", stage:"B", t:"Put an obligation into dispute",
+     d:"Trigger an attribution dispute and watch the countdown.",
+     look:"The clock should freeze and say so. A held obligation must never read as breached, and a dispute filed after a deadline must not erase the breach."},
+
+    {id:"C1", stage:"C", t:"Would a landfill compliance manager pay for this before January 2027?",
+     d:"Judge it as the person with the deadline, the budget, and the personal liability.",
+     look:"188 California landfills face a fixed date with a new response obligation and no incumbent tool. If this does not read as the answer to that, say so now."},
+    {id:"C2", stage:"C", t:"Is there anything here that would embarrass us in front of a regulator?",
+     d:"Look for anything overstated, any number presented as a measurement that is not one, any claim the build cannot support.",
+     look:"An agency technical reviewer will ask about uncertainty, coverage gaps and attribution first. A single overstated figure costs more than a missing feature."},
+    {id:"C3", stage:"C", t:"Does the screening versus verified distinction survive without a human explaining it?",
+     d:"Imagine the demo running without anyone from Big Data Rhino in the room.",
+     look:"The entire positioning rests on this separation. If it only holds when narrated, the product is not ready to be left with a customer."}
+  ];
+
+  var state = {};          // id -> {verdict, note}
+  var testerName = "";
+  var db = null, uid = null, saveTimer = null, writing = false, dirty = false;
+  var peers = {};          // uid -> {name, steps}
+
+  function el(tag, cls, txt){
+    var n = document.createElement(tag);
+    if(cls) n.className = cls;
+    if(txt != null) n.textContent = txt;
+    return n;
+  }
+
+  /* ---------- render step cards ---------- */
+  function buildStep(s){
+    var card = el("div","step");
+
+    var hd = el("div","step-hd");
+    hd.appendChild(el("span","code",s.id));
+    var body = el("div");
+    body.appendChild(el("div","step-t",s.t));
+    body.appendChild(el("div","step-d",s.d));
+    var look = el("div","looks");
+    look.appendChild(el("b",null,"What good looks like"));
+    look.appendChild(document.createTextNode(s.look));
+    body.appendChild(look);
+    hd.appendChild(body);
+    card.appendChild(hd);
+
+    var ft = el("div","step-ft");
+    ["pass","concern","fail"].forEach(function(v){
+      var b = el("button","vb",v.charAt(0).toUpperCase()+v.slice(1));
+      b.type = "button";
+      b.dataset.v = v;
+      b.id = "v-"+s.id+"-"+v;
+      b.setAttribute("aria-pressed","false");
+      b.addEventListener("click", function(){
+        var cur = state[s.id] || {};
+        cur.verdict = (cur.verdict === v) ? null : v;
+        state[s.id] = cur;
+        paint();
+        queueSave();
+      });
+      ft.appendChild(b);
+    });
+    var note = el("textarea","note");
+    note.id = "n-"+s.id;
+    note.rows = 1;
+    note.placeholder = "What you saw, in your words";
+    note.addEventListener("input", function(){
+      var cur = state[s.id] || {};
+      cur.note = note.value;
+      state[s.id] = cur;
+      queueSave();
+    });
+    ft.appendChild(note);
+    card.appendChild(ft);
+    return card;
+  }
+
+  ["A","B","C"].forEach(function(st){
+    var host = document.getElementById("stage"+st);
+    STEPS.filter(function(s){ return s.stage === st; })
+         .forEach(function(s){ host.appendChild(buildStep(s)); });
+  });
+
+  /* ---------- decision rule ---------- */
+  function tallyOf(steps){
+    var t = {pass:0, concern:0, fail:0, cFail:0, abConcern:0, done:0};
+    STEPS.forEach(function(s){
+      var r = steps[s.id];
+      if(!r || !r.verdict) return;
+      t.done++;
+      t[r.verdict]++;
+      if(r.verdict === "fail" && s.stage === "C") t.cFail++;
+      if(r.verdict === "concern" && s.stage !== "C") t.abConcern++;
+    });
+    return t;
+  }
+
+  function decide(t){
+    if(t.done < STEPS.length) return {k:"", label:"Awaiting verdicts",
+      why:(STEPS.length - t.done) + " step" + (STEPS.length - t.done === 1 ? "" : "s") + " still unrecorded across the session."};
+    if(t.cFail > 0) return {k:"no", label:"No go",
+      why:"A Stage C question failed. The commercial premise did not hold, so build work should pause until that is addressed."};
+    if(t.fail > 0) return {k:"fix", label:"Go with fixes",
+      why:"Stage C is clear and the failures sit in the build. Close the named gaps, then proceed."};
+    if(t.abConcern > 2) return {k:"fix", label:"Go with fixes",
+      why:t.abConcern + " concerns were raised in Stages A and B. Resolve them before the next external demo."};
+    return {k:"go", label:"Go",
+      why:"No fails and concerns within tolerance. Proceed to build stages one to four, clock and evidence first."};
+  }
+
+  /* ---------- paint ---------- */
+  function paint(){
+    STEPS.forEach(function(s){
+      var r = state[s.id] || {};
+      ["pass","concern","fail"].forEach(function(v){
+        var b = document.getElementById("v-"+s.id+"-"+v);
+        if(b) b.setAttribute("aria-pressed", r.verdict === v ? "true" : "false");
+      });
+      var n = document.getElementById("n-"+s.id);
+      if(n && document.activeElement !== n && (r.note || "") !== n.value) n.value = r.note || "";
+    });
+
+    var mine = tallyOf(state);
+    var bar = document.getElementById("prog");
+    bar.textContent = "";
+    STEPS.forEach(function(s){
+      var r = state[s.id] || {};
+      var i = el("i");
+      i.style.flex = "1 0 0";
+      i.style.background = r.verdict === "pass" ? "var(--green)"
+        : r.verdict === "concern" ? "var(--amber)"
+        : r.verdict === "fail" ? "var(--rose)" : "var(--line)";
+      bar.appendChild(i);
+    });
+    document.getElementById("progtxt").textContent = mine.done + " / " + STEPS.length;
+
+    // pooled across everyone
+    var all = {}, testers = 0;
+    Object.keys(peers).forEach(function(k){
+      var p = peers[k];
+      if(!p || !p.steps) return;
+      var any = false;
+      STEPS.forEach(function(s){
+        var r = p.steps[s.id];
+        if(r && r.verdict){
+          any = true;
+          (all[s.id] = all[s.id] || []).push(r.verdict);
+        }
+      });
+      if(any) testers++;
+    });
+    if(!Object.keys(peers).length){
+      STEPS.forEach(function(s){
+        var r = state[s.id];
+        if(r && r.verdict) (all[s.id] = all[s.id] || []).push(r.verdict);
+      });
+      testers = mine.done ? 1 : 0;
+    }
+
+    // worst verdict per step decides the pooled result
+    var pooled = {};
+    Object.keys(all).forEach(function(id){
+      var v = all[id];
+      pooled[id] = {verdict: v.indexOf("fail") > -1 ? "fail"
+        : v.indexOf("concern") > -1 ? "concern" : "pass"};
+    });
+    var pt = tallyOf(pooled);
+    document.getElementById("cPass").textContent = pt.pass;
+    document.getElementById("cConcern").textContent = pt.concern;
+    document.getElementById("cFail").textContent = pt.fail;
+    document.getElementById("cTesters").textContent = testers;
+
+    var d = decide(pt);
+    var v = document.getElementById("verdict");
+    v.className = "verdict" + (d.k ? " " + d.k : "");
+    document.getElementById("vlabel").textContent = d.label;
+    document.getElementById("vrule").textContent = d.why;
+
+    renderTally(all);
+  }
+
+  function renderTally(all){
+    var host = document.getElementById("tally");
+    host.textContent = "";
+    var ids = STEPS.filter(function(s){ return all[s.id]; });
+    if(!ids.length){
+      host.appendChild(el("div","empty","No verdicts recorded yet. Yours will appear here, alongside everyone else testing."));
+      return;
+    }
+    var panel = el("div","panel");
+    ids.forEach(function(s){
+      var v = all[s.id];
+      var row = el("div","trow");
+      var left = el("span");
+      left.appendChild(el("span","mono",s.id + "  "));
+      left.appendChild(document.createTextNode(s.t));
+      row.appendChild(left);
+      var counts = ["pass","concern","fail"].map(function(k){
+        var n = v.filter(function(x){ return x === k; }).length;
+        return n ? n + " " + k : null;
+      }).filter(Boolean).join(", ");
+      var right = el("span",null,counts);
+      right.style.whiteSpace = "nowrap";
+      right.style.fontWeight = "600";
+      right.style.color = v.indexOf("fail") > -1 ? "var(--rose)"
+        : v.indexOf("concern") > -1 ? "var(--amber)" : "var(--green)";
+      row.appendChild(right);
+      panel.appendChild(row);
+    });
+    host.appendChild(panel);
+  }
+
+  /* ---------- persistence ---------- */
+  function setStatus(msg){ document.getElementById("status").textContent = msg; }
+
+  function queueSave(){
+    dirty = true;
+    if(!db || !uid) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 700);
+  }
+
+  function flush(){
+    if(!db || !uid || writing || !dirty) return;
+    writing = true; dirty = false;
+    var steps = {};
+    STEPS.forEach(function(s){
+      var r = state[s.id];
+      if(r && (r.verdict || r.note)) steps[s.id] = {verdict: r.verdict || null, note: r.note || ""};
+    });
+    db.collection("results").doc(uid).set({
+      name: testerName || "Unnamed tester",
+      steps: steps,
+      updatedAt: new Date().toISOString()
+    }).then(function(){
+      writing = false;
+      setStatus("Saved. Results are shared with everyone testing.");
+      if(dirty) flush();
+    }).catch(function(e){
+      writing = false;
+      if(e && e.code === "invalid_argument"){
+        setStatus("You have view-only access, so verdicts stay on this device. Send them to Gbemisola directly.");
+      } else if(e && e.code === "resource_exhausted"){
+        setStatus("Saving too quickly. Your latest verdict will save in a moment.");
+        dirty = true;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(flush, 2500);
+      } else {
+        setStatus("Could not save just now. Your verdicts are still on screen.");
+      }
+    });
+  }
+
+  var nameInput = document.getElementById("tester");
+  nameInput.addEventListener("input", function(){
+    testerName = nameInput.value;
+    try { localStorage.setItem("mi_tester", testerName); } catch(err){}
+    queueSave();
+  });
+  try {
+    var saved = localStorage.getItem("mi_tester");
+    if(saved){ testerName = saved; nameInput.value = saved; }
+  } catch(err){}
+
+  paint();
+
+  claude.use("db").then(function(d){
+    db = d;
+    if(!db){
+      setStatus("Results are not being shared on this view. Your verdicts stay on this screen for the session.");
+      return;
+    }
+    return claude.use("user").then(function(u){
+      if(u && u.id) return u.id();
+      return null;
+    }).then(function(id){
+      uid = id;
+      if(!uid){
+        setStatus("Sign in to record verdicts into the shared results. Reading everyone else's below.");
+      } else {
+        setStatus("Connected. Your verdicts save as you record them.");
+      }
+      db.collection("results").onSnapshot(function(snap){
+        peers = {};
+        snap.docs.forEach(function(doc){
+          var data = doc.data() || {};
+          peers[doc.id] = {name: data.name || "Unnamed tester", steps: data.steps || {}};
+        });
+        if(uid && peers[uid] && !Object.keys(state).length){
+          var mine = peers[uid].steps;
+          Object.keys(mine).forEach(function(k){ state[k] = {verdict: mine[k].verdict, note: mine[k].note}; });
+          if(peers[uid].name && !testerName){
+            testerName = peers[uid].name;
+            nameInput.value = testerName;
+          }
+        }
+        paint();
+      }, function(e){
+        setStatus(e && e.code === "revoked"
+          ? "Shared results are no longer available on this view."
+          : "Live results stopped updating. Reload to reconnect.");
+      });
+      if(dirty) flush();
+    });
+  }).catch(function(){
+    setStatus("Results are not being shared on this view. Your verdicts stay on this screen for the session.");
+  });
+})();
+</script>
